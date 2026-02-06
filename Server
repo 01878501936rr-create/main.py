@@ -1,0 +1,36 @@
+import os
+from flask import Flask, request, redirect, jsonify
+from flask_cors import CORS
+import yt_dlp
+
+app = Flask(__name__)
+CORS(app)
+
+@app.route('/download')
+def download():
+    video_url = request.args.get('url')
+    quality = request.args.get('quality', '360')
+
+    if not video_url:
+        return jsonify({"error": "No URL provided"}), 400
+
+    # কোয়ালিটি এবং ফরম্যাট সেটআপ
+    # এটি ভিডিও এবং অডিও মার্জ করে সরাসরি MP4 লিঙ্ক দিবে
+    ydl_opts = {
+        'format': f'bestvideo[height<={quality}][ext=mp4]+bestaudio[ext=m4a]/best[height<={quality}][ext=mp4]',
+        'quiet': True,
+        'noplaylist': True,
+    }
+
+    try:
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(video_url, download=False)
+            # সরাসরি ভিডিওর আসল লিঙ্কটি বের করা
+            direct_link = info.get('url')
+            return redirect(direct_link)
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+if __name__ == '__main__':
+    port = int(os.environ.get('PORT', 8080))
+    app.run(host='0.0.0.0', port=port)
